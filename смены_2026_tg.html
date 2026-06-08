@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Смены 2026">
+<title>Смены 2026</title>
+<!-- Telegram Mini App SDK — должен быть первым -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0D1117;--card:#161B22;--card2:#1C2333;--border:#21262D;
+  --blue:#58A6FF;--green:#3FB950;--orange:#F0883E;--red:#F85149;
+  --yellow:#E3B341;--text:#E6EDF3;--text2:#8B949E;--text3:#484F58;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;
+  min-height:100%;overscroll-behavior:none}
+body.modal-open{overflow:hidden;position:fixed;width:100%}
+
+/* Loader */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;
+  justify-content:center;z-index:9999;flex-direction:column;gap:14px}
+#loader.hidden{display:none}
+.loader-spin{width:36px;height:36px;border:3px solid var(--border);
+  border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#app{max-width:480px;margin:0 auto;padding-bottom:calc(80px + var(--safe-bot))}
+
+/* Header */
+.header{background:var(--card);border-bottom:1px solid var(--border);
+  padding:calc(10px + var(--safe-top)) 16px 10px;position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.app-title{font-size:12px;color:var(--text2);letter-spacing:.8px;text-transform:uppercase}
+.header-actions{display:flex;gap:6px;align-items:center}
+.icon-btn{background:var(--card2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text2);cursor:pointer;padding:5px 10px;font-size:13px;line-height:1.4;
+  white-space:nowrap}
+.icon-btn:active{opacity:.6}
+.icon-btn.accent{background:#0D2818;border-color:var(--green);color:var(--green)}
+.month-nav{display:flex;align-items:center;justify-content:space-between}
+.month-nav button{background:none;border:none;color:var(--text2);cursor:pointer;
+  font-size:22px;padding:2px 10px;border-radius:6px;line-height:1}
+.month-nav button:active{background:var(--card2)}
+.month-name{font-size:22px;font-weight:700}
+.month-sub{font-size:11px;color:var(--text2);text-align:center;margin-top:1px}
+
+/* Summary */
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 13px}
+.sc.wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.s-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.s-val{font-size:22px;font-weight:700;line-height:1}
+.s-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.cg{color:var(--green)}.co{color:var(--orange)}.cr{color:var(--red)}.cb{color:var(--blue)}
+
+/* Period filter */
+.period-bar{display:flex;gap:6px;padding:6px 14px 2px;overflow-x:auto;scrollbar-width:none}
+.period-bar::-webkit-scrollbar{display:none}
+.pf-btn{background:var(--card2);border:1px solid var(--border);border-radius:20px;
+  color:var(--text2);cursor:pointer;padding:5px 14px;font-size:12px;font-weight:500;
+  white-space:nowrap;flex-shrink:0}
+.pf-btn.active{background:#0D2030;border-color:var(--blue);color:var(--blue)}
+.pf-btn:active{opacity:.7}
+
+/* Search */
+.search-wrap{padding:4px 14px 6px;position:relative}
+.search-input{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-size:15px;padding:9px 14px 9px 36px;outline:none;font-family:inherit}
+.search-input:focus{border-color:var(--blue)}
+.search-icon{position:absolute;left:24px;top:50%;transform:translateY(-50%);
+  font-size:14px;color:var(--text3);pointer-events:none}
+.search-clear{position:absolute;right:24px;top:50%;transform:translateY(-50%);
+  font-size:18px;color:var(--text3);cursor:pointer;display:none;background:none;border:none;
+  padding:2px 6px;color:var(--text2)}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 14px;background:var(--card);
+  position:sticky;top:calc(92px + var(--safe-top));z-index:99;
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 14px;font-size:13px;font-weight:500;cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap;color:var(--text2)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-panel{display:none;padding:0 0 16px}
+.tab-panel.active{display:block}
+
+/* Shift cards */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px 4px;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.shift-card{background:var(--card);border-left:3px solid transparent;
+  padding:11px 14px;margin:0 14px 7px;border-radius:10px;cursor:pointer;position:relative}
+.shift-card:active{background:var(--card2)}
+.shift-card.paid{border-left-color:var(--green)}
+.shift-card.unpaid{border-left-color:var(--orange)}
+.shift-card.planned{border-left-color:var(--text3);opacity:.55}
+.shift-card.pending{border-left-color:var(--blue)}
+.shift-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.shift-place{font-size:14px;font-weight:600;flex:1;line-height:1.3}
+.shift-right{display:flex;align-items:center;gap:8px}
+.shift-amt{font-size:14px;font-weight:700;white-space:nowrap}
+.pay-btn{background:var(--card2);border:1px solid var(--border);border-radius:6px;
+  cursor:pointer;font-size:13px;padding:3px 8px;line-height:1.4;flex-shrink:0}
+.pay-btn.is-paid{background:#0D2818;border-color:var(--green);color:var(--green)}
+.pay-btn.is-unpaid{background:#2D1A0A;border-color:var(--orange);color:var(--orange)}
+.pay-btn.is-pending{background:#0D2030;border-color:var(--blue);color:var(--blue)}
+.pay-btn:active{opacity:.6}
+.shift-bot{display:flex;justify-content:space-between;margin-top:4px}
+.shift-date{font-size:11px;color:var(--text2)}
+.shift-meta{font-size:11px;color:var(--text2);text-align:right}
+.badge{display:inline-block;font-size:9px;padding:1px 5px;border-radius:3px;margin-left:5px;font-weight:600}
+.bg{background:#238636;color:#3FB950}.bo{background:#4D2D0A;color:#F0883E}
+.bb{background:#1D3557;color:#58A6FF}.bgr{background:#21262D;color:#8B949E}
+.empty{text-align:center;padding:48px 16px;color:var(--text2)}
+.empty-ico{font-size:44px;margin-bottom:10px}
+.period-sep{padding:6px 14px 2px;font-size:11px;color:var(--text2);
+  text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border);margin-top:4px}
+.period-total{background:var(--card2);margin:0 14px 10px;border-radius:8px;
+  padding:8px 12px;display:flex;justify-content:space-between;font-size:12px;color:var(--text2)}
+.period-total strong{color:var(--text);font-size:13px}
+
+/* Calendar */
+.cal-grid{padding:8px 14px}
+.cal-wds{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:3px}
+.cal-wd{text-align:center;font-size:9px;color:var(--text3);padding:2px}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day{aspect-ratio:1;border-radius:7px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:500;
+  background:var(--card);border:1px solid var(--border);position:relative;user-select:none}
+.cal-day:active{opacity:.6}
+.cal-day.empty{visibility:hidden}
+.cal-day.today{border-color:var(--blue);color:var(--blue)}
+.cal-day.today::after{content:'';position:absolute;top:3px;right:3px;
+  width:4px;height:4px;border-radius:50%;background:var(--blue)}
+.cal-day.c-paid{background:#0D2818;border-color:#238636;color:var(--green)}
+.cal-day.c-unpaid{background:#2D1A0A;border-color:#4D3010;color:var(--orange)}
+.cal-day.c-pending{background:#0D2030;border-color:#1D3A5F;color:var(--blue)}
+.cal-day.c-planned{color:var(--text3)}
+.cal-amt{font-size:7px;opacity:.8;margin-top:1px}
+.cal-dot{width:3px;height:3px;border-radius:50%;background:currentColor;
+  position:absolute;bottom:2px}
+.cal-multi{font-size:8px;position:absolute;top:2px;right:2px;
+  background:var(--card2);border-radius:3px;padding:0 2px;color:var(--text2)}
+.cal-legend{padding:6px 14px 4px;display:flex;flex-wrap:wrap;gap:10px}
+.cal-legend span{font-size:11px}
+
+/* Year */
+.year-grid{padding:6px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ym{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:11px 12px;cursor:pointer;transition:border-color .15s}
+.ym:active{background:var(--card2)}
+.ym.cur-month{border-color:var(--blue)}
+.ym-name{font-size:12px;font-weight:600;margin-bottom:5px}
+.ym-row{display:flex;justify-content:space-between;align-items:flex-end}
+.ym-shifts{font-size:20px;font-weight:700}
+.ym-amt{font-size:11px;color:var(--text2)}
+.ym-bar{height:3px;background:var(--border);border-radius:2px;margin-top:6px}
+.ym-fill{height:100%;border-radius:2px;background:var(--blue);transition:width .4s}
+
+/* Finance */
+.fin-card{background:var(--card);border:1px solid var(--border);
+  border-radius:12px;margin:0 14px 8px;overflow:hidden}
+.fin-row{display:flex;justify-content:space-between;align-items:center;
+  padding:11px 13px;border-bottom:1px solid var(--border);font-size:13px}
+.fin-row:last-child{border-bottom:none}
+.fin-lbl{color:var(--text2)}
+.fin-val{font-weight:600}
+.fin-inp{background:transparent;border:none;color:var(--text);font-size:13px;
+  font-weight:600;text-align:right;width:120px;outline:none;font-family:inherit}
+.fin-inp:focus{color:var(--blue)}
+
+/* Chart */
+.chart-box{padding:6px 14px;position:relative;height:170px}
+
+/* FAB */
+.fab{position:fixed;bottom:calc(20px + var(--safe-bot));right:50%;
+  width:56px;height:56px;border-radius:50%;background:var(--blue);border:none;
+  cursor:pointer;font-size:28px;color:#fff;
+  box-shadow:0 4px 20px rgba(88,166,255,.4);z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  transform:translateX(calc(50% + 216px));transition:transform .1s}
+.fab:active{transform:translateX(calc(50% + 216px)) scale(.9)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);
+  z-index:300;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--card);border-radius:20px 20px 0 0;
+  padding:6px 0 calc(20px + var(--safe-bot));width:100%;max-width:480px;
+  max-height:92vh;overflow-y:auto;overflow-x:hidden}
+.drag-handle{width:36px;height:4px;background:var(--text3);border-radius:2px;
+  margin:0 auto 14px}
+.modal-title{font-size:17px;font-weight:700;padding:0 16px 10px;
+  display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:var(--card2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text2);cursor:pointer;font-size:16px;padding:4px 10px;line-height:1}
+.form-grp{padding:0 16px 10px}
+.form-lbl{font-size:11px;color:var(--text2);margin-bottom:5px;
+  text-transform:uppercase;letter-spacing:.4px;display:block}
+.form-inp,.form-sel{width:100%;background:var(--card2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-size:16px;padding:10px 13px;
+  outline:none;font-family:inherit;-webkit-appearance:none}
+.form-inp:focus,.form-sel:focus{border-color:var(--blue)}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pay-row{display:flex;gap:8px}
+.pay-opt{flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text2);font-size:13px;cursor:pointer;text-align:center}
+.pay-opt.g{background:#0D2818;border-color:var(--green);color:var(--green)}
+.pay-opt.o{background:#2D1A0A;border-color:var(--orange);color:var(--orange)}
+.pay-opt.b{background:#0D2030;border-color:var(--blue);color:var(--blue)}
+.btn-pri{width:calc(100% - 32px);margin:4px 16px 0;padding:13px;
+  background:var(--blue);border:none;border-radius:12px;
+  color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-pri:active{opacity:.8}
+.btn-del{background:var(--red)}
+.btn-row{display:flex;gap:8px;width:calc(100% - 32px);margin:4px 16px 0}
+.btn-row .btn-pri{width:auto;flex:1;margin:0}
+
+/* Confirm dialog */
+.confirm-box{background:var(--card);border-radius:16px;padding:20px 20px 14px;
+  width:80%;max-width:320px;margin:auto}
+.confirm-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.confirm-text{font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.4}
+.confirm-btns{display:flex;gap:8px}
+.confirm-btns button{flex:1;padding:10px;border-radius:10px;border:none;
+  font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.confirm-cancel{background:var(--card2);color:var(--text)}
+.confirm-ok{background:var(--red);color:#fff}
+
+/* Autocomplete */
+.suggest-box{background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;margin-top:3px;display:none;max-height:140px;overflow-y:auto;z-index:10}
+.suggest-item{padding:10px 13px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border)}
+.suggest-item:last-child{border-bottom:none}
+.suggest-item:active{background:var(--border)}
+
+/* Toast */
+.toast{position:fixed;bottom:calc(88px + var(--safe-bot));left:50%;
+  transform:translateX(-50%) translateY(10px);background:#238636;color:#fff;
+  padding:10px 20px;border-radius:10px;font-size:13px;z-index:999;
+  opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red)}
+
+@media(min-width:481px){
+  #app{border-left:1px solid var(--border);border-right:1px solid var(--border);min-height:100vh}
+  .fab{transform:translateX(calc(50% + 216px))}
+  .fab:active{transform:translateX(calc(50% + 216px)) scale(.9)}
+}
+</style>
+</head>
+<body>
+
+<!-- Экран загрузки -->
+<div id="loader">
+  <div class="loader-spin"></div>
+  <div style="font-size:13px;color:var(--text2)">Загрузка данных…</div>
+</div>
+
+<div id="app">
+
+<div class="header">
+  <div class="header-top">
+    <span class="app-title">Рабочие смены 2026</span>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="duplicateLastShift()" title="Дублировать смену">⊕</button>
+      <button class="icon-btn accent" onclick="exportToExcel()" title="Экспорт в Excel">📊 Excel</button>
+      <button class="icon-btn" onclick="exportJSON()" title="Экспорт JSON">⬇</button>
+      <button class="icon-btn" onclick="importClick()" title="Импорт">⬆</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    </div>
+  </div>
+  <div class="month-nav">
+    <button onclick="prevMonth()">‹</button>
+    <div>
+      <div class="month-name" id="monthName"></div>
+      <div class="month-sub" id="monthSub"></div>
+    </div>
+    <button onclick="nextMonth()">›</button>
+  </div>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="list" onclick="showTab('list',this)">Смены</div>
+  <div class="tab" data-tab="calendar" onclick="showTab('calendar',this)">Календарь</div>
+  <div class="tab" data-tab="chart" onclick="showTab('chart',this)">График</div>
+  <div class="tab" data-tab="finance" onclick="showTab('finance',this)">Финансы</div>
+  <div class="tab" data-tab="year" onclick="showTab('year',this)">Год</div>
+</div>
+
+<!-- LIST -->
+<div class="tab-panel active" id="tab-list">
+  <div class="period-bar">
+    <button class="pf-btn active" data-period="all" onclick="setPeriod('all',this)">Все</button>
+    <button class="pf-btn" data-period="first" onclick="setPeriod('first',this)">1—15</button>
+    <button class="pf-btn" data-period="second" onclick="setPeriod('second',this)">16—к.м.</button>
+    <button class="pf-btn" data-period="unpaid" onclick="setPeriod('unpaid',this)">Долги</button>
+    <button class="pf-btn" data-period="pending" onclick="setPeriod('pending',this)">Ожидают</button>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="searchInput" placeholder="Поиск по месту или главному…" oninput="onSearch()">
+    <button class="search-clear" id="searchClear" onclick="clearSearch()">×</button>
+  </div>
+  <div id="listWrap"></div>
+</div>
+
+<!-- CALENDAR -->
+<div class="tab-panel" id="tab-calendar">
+  <div class="cal-grid">
+    <div class="cal-wds">
+      <div class="cal-wd">Пн</div><div class="cal-wd">Вт</div><div class="cal-wd">Ср</div>
+      <div class="cal-wd">Чт</div><div class="cal-wd">Пт</div>
+      <div class="cal-wd" style="color:var(--yellow)">Сб</div>
+      <div class="cal-wd" style="color:var(--orange)">Вс</div>
+    </div>
+    <div class="cal-days" id="calDays"></div>
+  </div>
+  <div class="cal-legend">
+    <span class="cg">■ Выплачено</span>
+    <span class="co">■ Не выплачено</span>
+    <span class="cb">■ Ожидание</span>
+    <span style="color:var(--text3)">■ Не начато</span>
+  </div>
+</div>
+
+<!-- CHART -->
+<div class="tab-panel" id="tab-chart">
+  <div class="sec-hdr"><span>Накопленная сумма за месяц</span></div>
+  <div class="chart-box"><canvas id="chartM"></canvas></div>
+  <div class="sec-hdr" style="padding-top:12px"><span>Динамика по году</span></div>
+  <div class="chart-box" style="height:150px"><canvas id="chartY"></canvas></div>
+</div>
+
+<!-- FINANCE -->
+<div class="tab-panel" id="tab-finance">
+  <div class="sec-hdr" style="padding-top:12px"><span>Финансовый расчёт</span></div>
+  <div id="finContent"></div>
+</div>
+
+<!-- YEAR -->
+<div class="tab-panel" id="tab-year">
+  <div class="sec-hdr" style="padding-top:12px">
+    <span>2026 — все месяцы</span>
+    <span id="yearTotal" style="color:var(--text)"></span>
+  </div>
+  <div class="year-grid" id="yearGrid"></div>
+</div>
+
+</div><!-- /app -->
+
+<button class="fab" onclick="openAdd()">+</button>
+
+<!-- MAIN MODAL -->
+<div class="overlay" id="modal" onclick="overlayClick(event,'modal')">
+ <div class="modal">
+  <div class="drag-handle"></div>
+  <div class="modal-title">
+    <span id="modalTitle">Добавить смену</span>
+    <button class="modal-close" onclick="closeModal('modal')">✕</button>
+  </div>
+  <div class="form-grp">
+    <label class="form-lbl">Дата</label>
+    <input type="date" class="form-inp" id="fDate">
+  </div>
+  <div class="form-grp">
+    <label class="form-lbl">Место работы</label>
+    <input type="text" class="form-inp" id="fPlace" placeholder="Название объекта" autocomplete="off"
+      oninput="suggestPlace(this.value)">
+    <div class="suggest-box" id="placeSug"></div>
+  </div>
+  <div class="form-2 form-grp">
+    <div>
+      <label class="form-lbl">Смен</label>
+      <input type="number" class="form-inp" id="fShifts" value="1" step="0.5" min="0">
+    </div>
+    <div>
+      <label class="form-lbl">Сумма ₽</label>
+      <input type="number" class="form-inp" id="fAmount" value="6500" step="500">
+    </div>
+  </div>
+  <div class="form-2 form-grp">
+    <div>
+      <label class="form-lbl">Бонус ₽</label>
+      <input type="number" class="form-inp" id="fBonus" value="0" step="100">
+    </div>
+    <div>
+      <label class="form-lbl">Статус</label>
+      <select class="form-sel" id="fStatus">
+        <option value="worked">Отработано</option>
+        <option value="planned">Не начато</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-grp">
+    <label class="form-lbl">Главный</label>
+    <input type="text" class="form-inp" id="fChief" placeholder="ФИО" autocomplete="off"
+      oninput="suggestChief(this.value)">
+    <div class="suggest-box" id="chiefSug"></div>
+  </div>
+  <div class="form-grp">
+    <label class="form-lbl">Комментарий</label>
+    <input type="text" class="form-inp" id="fComment" placeholder="Необязательно">
+  </div>
+  <div class="form-grp">
+    <label class="form-lbl">Оплата</label>
+    <div class="pay-row">
+      <button class="pay-opt" id="optPaid" onclick="setPay('paid')">✓ Выплачено</button>
+      <button class="pay-opt" id="optPend" onclick="setPay('pending')">○ Ожидание</button>
+      <button class="pay-opt" id="optUnpaid" onclick="setPay('unpaid')">✗ Долг</button>
+    </div>
+  </div>
+  <div id="modalActions"></div>
+ </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div class="overlay" id="confirmOverlay" style="align-items:center">
+ <div class="confirm-box">
+  <div class="confirm-title" id="confirmTitle">Подтверждение</div>
+  <div class="confirm-text" id="confirmText"></div>
+  <div class="confirm-btns">
+    <button class="confirm-cancel" onclick="closeModal('confirmOverlay')">Отмена</button>
+    <button class="confirm-ok" id="confirmOk">Удалить</button>
+  </div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+// TELEGRAM MINI APP INIT
+// ════════════════════════════════════════════
+const TG = window.Telegram?.WebApp || null;
+// IN_TG = true только когда реально открыто внутри Telegram
+// (TG.initData непустой только в настоящем Mini App)
+const IN_TG = !!(TG && TG.initData);
+
+if (TG) {
+  TG.expand();
+  if (IN_TG) TG.enableClosingConfirmation?.();
+  document.documentElement.setAttribute('data-theme', 'dark');
+}
+
+// Хаптик вместо navigator.vibrate
+function haptic(type) {
+  if (TG?.HapticFeedback) {
+    if (type === 'success') TG.HapticFeedback.notificationOccurred('success');
+    else if (type === 'error') TG.HapticFeedback.notificationOccurred('error');
+    else TG.HapticFeedback.impactOccurred('light');
+  } else if (navigator.vibrate) {
+    navigator.vibrate(type === 'success' ? [30, 10, 30] : 20);
+  }
+}
+
+// ════════════════════════════════════════════
+// CONSTANTS & STATE
+// ════════════════════════════════════════════
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь',
+          'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const KNOWN_CHIEFS=['Полтавский Михаил','Тихонов Гарик','Коля Морозов',
+                    'Дима Бордиян','Зубченко Сергей','Маляров Дима'];
+
+const S={
+  y:2026, m:new Date().getMonth(),
+  shifts:[], finance:{},
+  editId:null, payState:'pending', period:'all', search:'',
+  charts:{m:null,y:null}
+};
+
+// ════════════════════════════════════════════
+// PERSISTENCE — CloudStorage (async) + localStorage fallback
+// ════════════════════════════════════════════
+
+// Ключи для хранения: m26_01 … m26_12 (смены по месяцам), fin26 (финансы)
+function monthKey(m) {
+  return `m26_${String(m + 1).padStart(2, '0')}`;
+}
+
+function save() {
+  if (IN_TG && TG.CloudStorage) {
+    // Группируем смены по месяцам
+    const byMonth = {};
+    for (let i = 0; i < 12; i++) byMonth[monthKey(i)] = [];
+    S.shifts.forEach(s => {
+      const d = new Date(s.date);
+      const key = monthKey(d.getMonth());
+      byMonth[key].push(s);
+    });
+    Object.entries(byMonth).forEach(([key, shifts]) => {
+      TG.CloudStorage.setItem(key, JSON.stringify(shifts));
+    });
+    TG.CloudStorage.setItem('fin26', JSON.stringify(S.finance));
+  } else {
+    try {
+      localStorage.setItem('smeny2026v2', JSON.stringify({s: S.shifts, f: S.finance}));
+    } catch(e) {}
+  }
+}
+
+function load(cb) {
+  if (IN_TG && TG.CloudStorage) {
+    // Telegram CloudStorage (только внутри настоящего Mini App)
+    const keys = Array.from({length: 12}, (_, i) => monthKey(i));
+    keys.push('fin26');
+    TG.CloudStorage.getItems(keys, (err, vals) => {
+      if (!err && vals) {
+        S.shifts = [];
+        for (let i = 0; i < 12; i++) {
+          const key = monthKey(i);
+          if (vals[key]) {
+            try { S.shifts.push(...JSON.parse(vals[key])); } catch(e) {}
+          }
+        }
+        if (vals['fin26']) {
+          try { S.finance = JSON.parse(vals['fin26']); } catch(e) {}
+        }
+      }
+      if (!S.shifts.length) { seedData(); save(); }
+      cb();
+    });
+  } else {
+    // localStorage (браузер или любое не-TG окружение)
+    try {
+      const raw = localStorage.getItem('smeny2026v2');
+      if (raw) {
+        const d = JSON.parse(raw);
+        S.shifts = d.s || [];
+        S.finance = d.f || {};
+      }
+    } catch(e) {}
+    if (!S.shifts.length) { seedData(); save(); }
+    cb();
+  }
+}
+
+function exportJSON() {
+  dl(JSON.stringify({s: S.shifts, f: S.finance}, null, 2), 'смены_2026.json', 'application/json');
+  toast('JSON сохранён');
+}
+function importClick() { document.getElementById('importFile').click(); }
+function importJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      S.shifts = d.s || d.shifts || [];
+      S.finance = d.f || d.finance || {};
+      save(); render(); toast('Данные загружены ✓');
+    } catch { toast('Ошибка файла', 'err'); }
+  };
+  r.readAsText(file); e.target.value = '';
+}
+function dl(content, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ════════════════════════════════════════════
+// SEED DATA
+// ════════════════════════════════════════════
+function seedData() {
+  const rows=[
+    ['2026-02-03','Остров мечты монтаж',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-02-04','Мега спорт монтаж',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-02-04','Остров мечты демонтаж',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-02-06','Серпухов',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-02-08','Серпухов демонтаж',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-02-16','Солнечногорск',1,6500,0,'Коля Морозов','','worked','paid'],
+    ['2026-02-18','Башня 50 этаж монтаж',1,6500,0,'Дима Бордиян','','worked','paid'],
+    ['2026-02-20','Башня 50 этаж демонтаж',1,6500,0,'Дима Бордиян','','worked','paid'],
+    ['2026-02-21','Сергеев посад монтаж',1,6500,500,'Тихонов Гарик','Минус Слава','worked','paid'],
+    ['2026-02-22','Патриот',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-02-23','Захарово демонтаж',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-02-24','Патриот демонтаж',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-02-25','Сергеев пассаж демонтаж',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-07','Театр Ярмоловой',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-13','ВТБ арена',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-03-14','ВТБ арена',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-03-02','Одинцово',1,6500,0,'Тихонов Гарик','наличкой','worked','unpaid'],
+    ['2026-03-18','Сухонская',1,6500,0,'Дима Бордиян','','worked','paid'],
+    ['2026-03-18','Лайв арена',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-19','Лайв арена',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-20','Лайв арена',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-23','Мейн стейдж',1,6500,1000,'Дима Бордиян','','worked','paid'],
+    ['2026-03-27','Площадь революции',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-28','Площадь революции',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-03-28','Одинцово',1,6500,0,'Тихонов Гарик','наличкой','worked','unpaid'],
+    ['2026-03-29','Квб Люблино',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-03-31','Квб Люблино',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-04-01','Квб Люблино',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-04-04','Каток крылатское',1,6500,0,'Полтавский Михаил','монтаж','worked','paid'],
+    ['2026-04-05','Каток крылатское',1,6500,0,'Полтавский Михаил','демонтаж','worked','paid'],
+    ['2026-04-06','Сколково забор',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-04-07','Баубшкинская забор',0.5,3500,0,'Дима Бордиян','поправляли забор','worked','paid'],
+    ['2026-04-10','Мейн стейдж',1,6500,0,'Зубченко Сергей','','worked','paid'],
+    ['2026-04-13','МХТ демонтаж',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-04-02','Квб Люблино (бонус)',0,0,500,'Полтавский Михаил','убирал саморезы','worked','paid'],
+    ['2026-04-16','ВДНХ',1,6500,0,'Маляров Дима','','worked','paid'],
+    ['2026-04-17','ВДНХ',1,6500,0,'Тихонов Гарик','','worked','paid'],
+    ['2026-04-21','Риц гостиница',1,6500,0,'Дима Бордиян','','worked','paid'],
+    ['2026-04-23','Рту мирэа',1,6500,0,'Коля Морозов','','worked','paid'],
+    ['2026-04-23','Усманово',1,6500,0,'Дима Бордиян','','worked','paid'],
+    ['2026-04-26','Тайны Рублева',1,6500,0,'Коля Морозов','','worked','unpaid'],
+    ['2026-04-28','Тайны Рублева',1,6500,0,'','','worked','unpaid'],
+    ['2026-05-04','Ржев монтаж',1,6500,0,'Полтавский Михаил','Суточные 2000','worked','paid'],
+    ['2026-05-05','Ржев монтаж',1,6500,0,'Полтавский Михаил','Суточные 2000','worked','paid'],
+    ['2026-05-06','Ржев дежурство',1,6500,0,'','С Сережей А.','worked','paid'],
+    ['2026-05-07','Ржев дежурство',1,6500,0,'','','worked','paid'],
+    ['2026-05-08','Ржев дежурство',1.5,10000,0,'','суточные+1000','worked','paid'],
+    ['2026-05-09','Ржев дежурство',2,13000,0,'','дежурство+демонтаж','worked','paid'],
+    ['2026-05-10','Ржев демонтаж',1,6500,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-05-11','Ржев демонтаж',1.5,10000,0,'Полтавский Михаил','','worked','paid'],
+    ['2026-05-14','Центр самбо Лужники монтаж',1,6500,0,'Маляров Дима','','worked','paid'],
+    ['2026-05-17','Центр самбо Лужники демонтаж',1,6500,0,'Маляров Дима','','worked','pending'],
+    ['2026-05-19','РБК',1,6500,0,'Маляров Дима','','worked','pending'],
+    ['2026-05-22','Велопробег',1,6500,0,'Полтавский Михаил','','worked','pending'],
+    ['2026-05-25','Мейн стейдж',1,6500,0,'','','worked','pending'],
+    ['2026-05-27','ВДНХ',1,6500,0,'Дима Бордиян','Монтаж','worked','pending'],
+    ['2026-05-28','Театральная сквер',1,6500,0,'Коля Морозов','Монтаж','worked','pending'],
+    ['2026-05-29','ВТБ арена big baby tape',1,6500,0,'Полтавский Михаил','','worked','pending'],
+    ['2026-05-30','Сухонская',1,6500,0,'Зубченко Сергей','демонтаж забор','worked','pending'],
+    ['2026-05-30','ВТБ арена big baby tape',1,6500,0,'Полтавский Михаил','демонтаж','worked','pending'],
+    ['2026-06-01','ВТБ арена',1,6500,0,'Коля Морозов','','worked','pending'],
+    ['2026-06-04','ЗИЛ Арт',1,6500,0,'Зубченко Сергей','','worked','pending'],
+    ['2026-06-05','ЗИЛ Арт',1,6500,0,'Зубченко Сергей','','worked','pending'],
+    ['2026-06-06','ЗИЛ Арт',1,6500,0,'Зубченко Сергей','','worked','pending'],
+    ['2026-06-07','ВДНХ',1,6500,0,'Коля Морозов','','worked','pending'],
+  ];
+  S.shifts = rows.map((r, i) => ({
+    id: i + 1, date: r[0], place: r[1], shifts: r[2], amount: r[3],
+    bonus: r[4], chief: r[5], comment: r[6], status: r[7], pay: r[8]
+  }));
+}
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+const fmt = n => n ? new Intl.NumberFormat('ru-RU').format(n) + ' ₽' : '—';
+const fmtK = n => n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : String(n || '');
+const uid = () => Date.now() + Math.random().toString(36).slice(2);
+
+function mShifts(y, m) {
+  return S.shifts.filter(s => {
+    const d = new Date(s.date);
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
+}
+function mStats(y, m) {
+  const sh = mShifts(y, m).filter(s => s.status === 'worked');
+  const total = sh.reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+  const paid = sh.filter(s => s.pay === 'paid').reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+  const unpaid = sh.filter(s => s.pay === 'unpaid').reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+  const pending = sh.filter(s => s.pay === 'pending').reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+  const count = sh.reduce((a, s) => a + (s.shifts || 0), 0);
+  return {total, paid, unpaid, pending, count};
+}
+
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'err' ? ' err' : '');
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════
+function prevMonth() { S.m === 0 ? (S.m = 11, S.y--) : S.m--; render(); }
+function nextMonth() { S.m === 11 ? (S.m = 0, S.y++) : S.m++; render(); }
+function gotoMonth(m) {
+  S.m = m; S.y = 2026;
+  const listTab = document.querySelector('[data-tab="list"]');
+  showTab('list', listTab);
+}
+
+// Свайп
+let _tx = 0;
+document.addEventListener('touchstart', e => { _tx = e.touches[0].clientX; }, {passive: true});
+document.addEventListener('touchend', e => {
+  if (document.getElementById('modal').classList.contains('open')) return;
+  const diff = _tx - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 60 && Math.abs(diff) < 300) { diff > 0 ? nextMonth() : prevMonth(); }
+}, {passive: true});
+
+// ════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════
+function showTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'chart')    renderCharts();
+  if (id === 'year')     renderYear();
+  if (id === 'calendar') renderCal();
+  if (id === 'finance')  renderFin();
+}
+
+// ════════════════════════════════════════════
+// PERIOD FILTER & SEARCH
+// ════════════════════════════════════════════
+function setPeriod(p, el) {
+  S.period = p;
+  document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+function onSearch() {
+  S.search = document.getElementById('searchInput').value;
+  document.getElementById('searchClear').style.display = S.search ? 'block' : 'none';
+  renderList();
+}
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  S.search = '';
+  document.getElementById('searchClear').style.display = 'none';
+  renderList();
+}
+
+// ════════════════════════════════════════════
+// RENDER MAIN
+// ════════════════════════════════════════════
+function render() {
+  const st = mStats(S.y, S.m);
+  document.getElementById('monthName').textContent = MN[S.m] + ' ' + S.y;
+  document.getElementById('monthSub').textContent = st.count ? `${st.count} смен · ${fmt(st.total)}` : 'Нет смен';
+
+  document.getElementById('summary').innerHTML = `
+    <div class="sc"><div class="s-lbl">Заработано</div>
+      <div class="s-val cb">${fmt(st.total)}</div>
+      <div class="s-sub">${st.count} смен</div></div>
+    <div class="sc"><div class="s-lbl">Выплачено</div>
+      <div class="s-val cg">${fmt(st.paid)}</div>
+      <div class="s-sub ${st.unpaid ? 'co' : ''}">${st.unpaid ? 'Долг ' + fmt(st.unpaid) : 'Всё получено'}</div></div>
+    ${st.pending ? `<div class="sc wide">
+      <div><div class="s-lbl">Ожидает оплаты</div><div class="s-val co">${fmt(st.pending)}</div></div>
+      <div style="font-size:28px">⏳</div></div>` : ''}`;
+
+  renderList();
+
+  const act = document.querySelector('.tab-panel.active');
+  if (act) {
+    const id = act.id.replace('tab-', '');
+    if (id === 'calendar') renderCal();
+    if (id === 'finance')  renderFin();
+    if (id === 'year')     renderYear();
+    if (id === 'chart')    renderCharts();
+  }
+}
+
+// ════════════════════════════════════════════
+// SHIFT LIST
+// ════════════════════════════════════════════
+function renderList() {
+  let sh = mShifts(S.y, S.m).sort((a, b) => a.date.localeCompare(b.date));
+  const q = S.search.toLowerCase();
+  if (q) sh = sh.filter(s => (s.place || '').toLowerCase().includes(q) || (s.chief || '').toLowerCase().includes(q));
+
+  if (S.period === 'first')   sh = sh.filter(s => new Date(s.date).getDate() <= 15);
+  if (S.period === 'second')  sh = sh.filter(s => new Date(s.date).getDate() > 15);
+  if (S.period === 'unpaid')  sh = sh.filter(s => s.pay === 'unpaid' && s.status === 'worked');
+  if (S.period === 'pending') sh = sh.filter(s => s.pay === 'pending' && s.status === 'worked');
+
+  if (!sh.length) {
+    document.getElementById('listWrap').innerHTML =
+      `<div class="empty"><div class="empty-ico">📅</div>
+       <div>${q ? 'Не найдено' : 'Нет смен'}</div>
+       <div style="font-size:12px;margin-top:6px">${q ? 'Попробуй другой запрос' : 'Нажми + чтобы добавить'}</div></div>`;
+    return;
+  }
+
+  let html = '';
+  let showed1 = false, showed2 = false;
+  sh.forEach(s => {
+    const day = new Date(s.date).getDate();
+    if (S.period === 'all' && !q) {
+      if (day <= 15 && !showed1) {
+        showed1 = true;
+        const s1 = sh.filter(x => new Date(x.date).getDate() <= 15 && x.status === 'worked');
+        const t1 = s1.reduce((a, x) => a + (x.amount || 0) + (x.bonus || 0), 0);
+        html += `<div class="period-sep">1 — 15 числа</div>
+          <div class="period-total"><span>${s1.length} смен</span><strong>${fmt(t1)}</strong></div>`;
+      }
+      if (day > 15 && !showed2) {
+        showed2 = true;
+        const s2 = sh.filter(x => new Date(x.date).getDate() > 15 && x.status === 'worked');
+        const t2 = s2.reduce((a, x) => a + (x.amount || 0) + (x.bonus || 0), 0);
+        html += `<div class="period-sep">16 — конец месяца</div>
+          <div class="period-total"><span>${s2.length} смен</span><strong>${fmt(t2)}</strong></div>`;
+      }
+    }
+    html += shiftCard(s);
+  });
+  document.getElementById('listWrap').innerHTML = html;
+}
+
+function shiftCard(s) {
+  const cls = s.status === 'planned' ? 'planned' : s.pay === 'paid' ? 'paid' : s.pay === 'unpaid' ? 'unpaid' : 'pending';
+  const d = new Date(s.date);
+  const ds = d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short', weekday: 'short'});
+  const total = (s.amount || 0) + (s.bonus || 0);
+  const payIcon = s.pay === 'paid' ? '✓ Выпл' : s.pay === 'unpaid' ? '✗ Долг' : '○ Ждём';
+  const payClass = s.pay === 'paid' ? 'is-paid' : s.pay === 'unpaid' ? 'is-unpaid' : 'is-pending';
+  return `<div class="shift-card ${cls}" onclick="openEdit('${s.id}')">
+    <div class="shift-top">
+      <div class="shift-place">${s.place || 'Без названия'}</div>
+      <div class="shift-right">
+        ${s.status === 'worked' ? `<button class="pay-btn ${payClass}"
+          onclick="event.stopPropagation();cyclePay('${s.id}')">${payIcon}</button>` : ''}
+        <div class="shift-amt ${s.pay === 'paid' ? 'cg' : s.pay === 'unpaid' ? 'co' : ''}">${total ? fmt(total) : '—'}</div>
+      </div>
+    </div>
+    <div class="shift-bot">
+      <div class="shift-date">${ds}${s.shifts !== 1 ? ` · ${s.shifts}см` : ''}</div>
+      <div class="shift-meta">${s.chief || ''}</div>
+    </div>
+  </div>`;
+}
+
+// Быстрое переключение статуса оплаты: pending → paid → unpaid → pending
+function cyclePay(id) {
+  const s = S.shifts.find(x => String(x.id) === String(id)); if (!s) return;
+  s.pay = s.pay === 'pending' ? 'paid' : s.pay === 'paid' ? 'unpaid' : 'pending';
+  save(); renderList(); render();
+  const label = s.pay === 'paid' ? '✓ Выплачено' : s.pay === 'unpaid' ? '✗ Долг' : '○ Сброшено';
+  toast(label);
+  haptic(s.pay === 'paid' ? 'success' : 'light');
+}
+
+// ════════════════════════════════════════════
+// CALENDAR
+// ════════════════════════════════════════════
+function renderCal() {
+  const y = S.y, m = S.m, today = new Date();
+  const days = new Date(y, m + 1, 0).getDate();
+  const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+  const sh = mShifts(y, m);
+  const dm = {};
+  sh.forEach(s => { const d = parseInt(s.date.split('-')[2]); (dm[d] = dm[d] || []).push(s); });
+
+  let html = Array(firstDow).fill('<div class="cal-day empty"></div>').join('');
+  for (let d = 1; d <= days; d++) {
+    const ds = dm[d] || [];
+    const isToday = today.getFullYear() === y && today.getMonth() === m && today.getDate() === d;
+    const dow = (new Date(y, m, d).getDay() + 6) % 7;
+    const wked = ds.filter(s => s.status === 'worked');
+    const total = wked.reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+    let cls = 'cal-day';
+    if (isToday) cls += ' today';
+    if (wked.length) {
+      const hasPaid = wked.some(s => s.pay === 'paid');
+      const hasUnpaid = wked.some(s => s.pay === 'unpaid');
+      const hasPend = wked.some(s => s.pay === 'pending');
+      cls += hasPaid && !hasUnpaid && !hasPend ? ' c-paid' : hasUnpaid ? ' c-unpaid' : hasPend ? ' c-pending' : ' c-pending';
+    } else if (ds.length) cls += ' c-planned';
+    const multi = ds.length > 1 ? `<span class="cal-multi">${ds.length}</span>` : '';
+    const amtStr = total >= 1000 ? `<span class="cal-amt">${fmtK(total)}</span>` : '';
+    html += `<div class="${cls}" ${dow >= 5 ? 'style="opacity:.7"' : ''} onclick="calClick(${d})">
+      ${multi}${d}${amtStr}${ds.length ? '<span class="cal-dot"></span>' : ''}
+    </div>`;
+  }
+  document.getElementById('calDays').innerHTML = html;
+}
+
+function calClick(d) {
+  const dateStr = `${S.y}-${String(S.m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  openAdd(dateStr);
+}
+
+// ════════════════════════════════════════════
+// YEAR
+// ════════════════════════════════════════════
+function renderYear() {
+  const max = Math.max(1, ...Array.from({length: 12}, (_, m) => mStats(2026, m).total));
+  let ytotal = 0;
+  const now = new Date();
+  const html = Array.from({length: 12}, (_, m) => {
+    const st = mStats(2026, m); ytotal += st.total;
+    const pct = Math.round(st.total / max * 100);
+    const isCur = m === now.getMonth() && 2026 === now.getFullYear();
+    return `<div class="ym${isCur ? ' cur-month' : ''}" onclick="gotoMonth(${m})">
+      <div class="ym-name">${MN[m]}</div>
+      <div class="ym-row">
+        <div class="ym-shifts ${st.count ? 'cb' : ''}">${st.count || '—'}</div>
+        <div class="ym-amt">${st.total ? fmt(st.total) : '—'}</div>
+      </div>
+      <div class="ym-bar"><div class="ym-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('yearGrid').innerHTML = html;
+  document.getElementById('yearTotal').textContent = fmt(ytotal);
+}
+
+// ════════════════════════════════════════════
+// FINANCE
+// ════════════════════════════════════════════
+function renderFin() {
+  const key = `${S.y}-${String(S.m + 1).padStart(2, '0')}`;
+  const f = S.finance[key] || {received: 0, extra: 0};
+  const st = mStats(S.y, S.m);
+  const r = parseFloat(f.received) || 0;
+  const t6 = r ? Math.round(r * 0.06) : 0;
+  const tc = r ? Math.round((r - t6) * 0.01) : 0;
+  const ext = parseFloat(f.extra) || 0;
+  const net = r - t6 - tc - ext;
+  document.getElementById('finContent').innerHTML = `
+    <div class="fin-card">
+      <div class="fin-row"><span class="fin-lbl">📥 Сумма прихода</span>
+        <input class="fin-inp" type="number" value="${f.received || ''}" placeholder="введи сумму"
+          oninput="saveFin('${key}','received',this.value)"></div>
+      <div class="fin-row"><span class="fin-lbl">🏛 Налог 6%</span>
+        <span class="fin-val cr">${t6 ? fmt(t6) : '—'}</span></div>
+      <div class="fin-row"><span class="fin-lbl">🏦 Комиссия 1%</span>
+        <span class="fin-val co">${tc ? fmt(tc) : '—'}</span></div>
+      <div class="fin-row"><span class="fin-lbl">➕ Расходы</span>
+        <input class="fin-inp" type="number" value="${f.extra || ''}" placeholder="0 ₽"
+          oninput="saveFin('${key}','extra',this.value)"></div>
+      <div class="fin-row" style="background:var(--card2)">
+        <span class="fin-lbl" style="color:var(--text);font-weight:700">💰 Моя ЗП</span>
+        <span class="fin-val" style="font-size:18px;color:var(--green)">${net > 0 ? fmt(net) : '—'}</span></div>
+    </div>
+    <div class="sec-hdr" style="padding-top:12px"><span>Итого за ${MN[S.m]}</span></div>
+    <div class="fin-card">
+      <div class="fin-row"><span class="fin-lbl">Смен</span><span class="fin-val">${st.count}</span></div>
+      <div class="fin-row"><span class="fin-lbl">Заработано</span><span class="fin-val cb">${fmt(st.total)}</span></div>
+      <div class="fin-row"><span class="fin-lbl">Выплачено</span><span class="fin-val cg">${fmt(st.paid)}</span></div>
+      <div class="fin-row"><span class="fin-lbl">Долг</span>
+        <span class="fin-val ${st.unpaid ? 'co' : 'cg'}">${fmt(st.unpaid || 0)}</span></div>
+      <div class="fin-row"><span class="fin-lbl">Ожидает</span>
+        <span class="fin-val cb">${fmt(st.pending || 0)}</span></div>
+    </div>`;
+}
+function saveFin(key, field, val) {
+  if (!S.finance[key]) S.finance[key] = {};
+  S.finance[key][field] = parseFloat(val) || 0;
+  save(); renderFin();
+}
+
+// ════════════════════════════════════════════
+// CHARTS
+// ════════════════════════════════════════════
+const GRID = '#21262D', TICK = '#8B949E';
+function renderCharts() {
+  const sh = mShifts(S.y, S.m).filter(s => s.status === 'worked').sort((a, b) => a.date.localeCompare(b.date));
+  const c1 = document.getElementById('chartM').getContext('2d');
+  if (S.charts.m) S.charts.m.destroy();
+  let cum = 0;
+  S.charts.m = new Chart(c1, {type: 'line', data: {
+    labels: sh.map(s => new Date(s.date).getDate()),
+    datasets: [{label: 'Накоплено', data: sh.map(s => (cum += (s.amount || 0) + (s.bonus || 0), cum)),
+      borderColor: '#58A6FF', backgroundColor: 'rgba(88,166,255,.12)', fill: true, tension: .4,
+      pointRadius: 4, pointBackgroundColor: '#58A6FF', pointBorderColor: '#0D1117'}]
+  }, options: {responsive: true, maintainAspectRatio: false,
+    plugins: {legend: {display: false}, tooltip: {callbacks: {label: ctx => fmt(ctx.parsed.y)}}},
+    scales: {x: {grid: {color: GRID}, ticks: {color: TICK, font: {size: 10}}},
+             y: {grid: {color: GRID}, ticks: {color: TICK, font: {size: 10}, callback: v => fmtK(v) + '₽'}}}}});
+
+  const c2 = document.getElementById('chartY').getContext('2d');
+  if (S.charts.y) S.charts.y.destroy();
+  S.charts.y = new Chart(c2, {type: 'bar', data: {
+    labels: MN.map(n => n.slice(0, 3)),
+    datasets: [
+      {label: 'Заработано', data: Array.from({length: 12}, (_, m) => mStats(2026, m).total),
+       backgroundColor: 'rgba(88,166,255,.55)', borderRadius: 3},
+      {label: 'Выплачено', data: Array.from({length: 12}, (_, m) => mStats(2026, m).paid),
+       backgroundColor: 'rgba(63,185,80,.55)', borderRadius: 3}
+    ]
+  }, options: {responsive: true, maintainAspectRatio: false,
+    plugins: {legend: {labels: {color: TICK, font: {size: 10}, boxWidth: 10}}},
+    scales: {x: {grid: {color: GRID}, ticks: {color: TICK, font: {size: 10}}},
+             y: {grid: {color: GRID}, ticks: {color: TICK, font: {size: 10}, callback: v => fmtK(v) + '₽'}}}}});
+}
+
+// ════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════
+function openAdd(dateStr) {
+  S.editId = null; S.payState = 'pending';
+  document.getElementById('modalTitle').textContent = 'Добавить смену';
+  const _today = new Date().toISOString().split('T')[0];
+  document.getElementById('fDate').value = dateStr || _today;
+  document.getElementById('fPlace').value = '';
+  document.getElementById('fShifts').value = '1';
+  document.getElementById('fAmount').value = '6500';
+  document.getElementById('fBonus').value = '0';
+  document.getElementById('fStatus').value = 'worked';
+  document.getElementById('fChief').value = '';
+  document.getElementById('fComment').value = '';
+  hideSug('placeSug'); hideSug('chiefSug');
+  updatePayUI();
+  document.getElementById('modalActions').innerHTML =
+    `<button class="btn-pri" onclick="saveShift()">Добавить смену</button>`;
+  openModal('modal');
+  setTimeout(() => document.getElementById('fPlace').focus(), 300);
+}
+
+function openEdit(id) {
+  const s = S.shifts.find(x => String(x.id) === String(id)); if (!s) return;
+  S.editId = id; S.payState = s.pay || 'pending';
+  document.getElementById('modalTitle').textContent = 'Редактировать';
+  document.getElementById('fDate').value = s.date;
+  document.getElementById('fPlace').value = s.place || '';
+  document.getElementById('fShifts').value = s.shifts ?? 1;
+  document.getElementById('fAmount').value = s.amount || 0;
+  document.getElementById('fBonus').value = s.bonus || 0;
+  document.getElementById('fStatus').value = s.status || 'worked';
+  document.getElementById('fChief').value = s.chief || '';
+  document.getElementById('fComment').value = s.comment || '';
+  hideSug('placeSug'); hideSug('chiefSug');
+  updatePayUI();
+  document.getElementById('modalActions').innerHTML =
+    `<div class="btn-row">
+      <button class="btn-pri btn-del" onclick="confirmDelete('${id}')">Удалить</button>
+      <button class="btn-pri" onclick="saveShift()">Сохранить</button>
+    </div>`;
+  openModal('modal');
+}
+
+function setPay(p) { S.payState = p; updatePayUI(); }
+function updatePayUI() {
+  document.getElementById('optPaid').className = 'pay-opt' + (S.payState === 'paid' ? ' g' : '');
+  document.getElementById('optPend').className = 'pay-opt' + (S.payState === 'pending' ? ' b' : '');
+  document.getElementById('optUnpaid').className = 'pay-opt' + (S.payState === 'unpaid' ? ' o' : '');
+}
+
+function saveShift() {
+  const date = document.getElementById('fDate').value;
+  if (!date) { toast('Укажи дату', 'err'); return; }
+  const s = {
+    id: S.editId || uid(),
+    date,
+    place: document.getElementById('fPlace').value.trim(),
+    shifts: parseFloat(document.getElementById('fShifts').value) || 1,
+    amount: parseFloat(document.getElementById('fAmount').value) || 0,
+    bonus: parseFloat(document.getElementById('fBonus').value) || 0,
+    status: document.getElementById('fStatus').value,
+    chief: document.getElementById('fChief').value.trim(),
+    comment: document.getElementById('fComment').value.trim(),
+    pay: S.payState || 'pending'
+  };
+  if (S.editId) {
+    const i = S.shifts.findIndex(x => String(x.id) === String(S.editId));
+    if (i >= 0) S.shifts[i] = s;
+  } else S.shifts.push(s);
+  save(); closeModal('modal');
+  const d = new Date(date);
+  if (d.getMonth() !== S.m || d.getFullYear() !== S.y) { S.m = d.getMonth(); S.y = d.getFullYear(); }
+  render(); toast(S.editId ? 'Изменения сохранены ✓' : 'Смена добавлена ✓');
+  haptic('success');
+}
+
+function confirmDelete(id) {
+  document.getElementById('confirmText').textContent = 'Смена будет удалена без возможности восстановления.';
+  document.getElementById('confirmOk').onclick = () => {
+    S.shifts = S.shifts.filter(s => String(s.id) !== String(id));
+    save(); closeModal('confirmOverlay'); closeModal('modal'); render(); toast('Смена удалена');
+    haptic('light');
+  };
+  openModal('confirmOverlay');
+}
+
+// Дублировать последнюю смену
+function duplicateLastShift() {
+  const cur = mShifts(S.y, S.m).filter(s => s.status === 'worked').sort((a, b) => b.date.localeCompare(a.date));
+  if (!cur.length) { toast('Нет смен для дублирования', 'err'); return; }
+  const src = cur[0];
+  const today = new Date().toISOString().split('T')[0];
+  S.editId = null; S.payState = 'pending';
+  document.getElementById('modalTitle').textContent = 'Дублировать смену';
+  document.getElementById('fDate').value = today;
+  document.getElementById('fPlace').value = src.place || '';
+  document.getElementById('fShifts').value = src.shifts || 1;
+  document.getElementById('fAmount').value = src.amount || 6500;
+  document.getElementById('fBonus').value = '0';
+  document.getElementById('fStatus').value = 'worked';
+  document.getElementById('fChief').value = src.chief || '';
+  document.getElementById('fComment').value = '';
+  updatePayUI();
+  document.getElementById('modalActions').innerHTML =
+    `<button class="btn-pri" onclick="saveShift()">Добавить смену</button>`;
+  openModal('modal');
+}
+
+// Автодополнение
+function suggestPlace(val) {
+  if (!val.trim()) { hideSug('placeSug'); return; }
+  const q = val.toLowerCase();
+  const opts = [...new Set(S.shifts.map(s => s.place).filter(p => p && p.toLowerCase().includes(q)))].slice(0, 6);
+  showSug('placeSug', opts, 'fPlace');
+}
+function suggestChief(val) {
+  const q = val.toLowerCase();
+  const custom = [...new Set(S.shifts.map(s => s.chief).filter(c => c && c.toLowerCase().includes(q)))];
+  const all = [...new Set([...custom, ...KNOWN_CHIEFS.filter(c => c.toLowerCase().includes(q))])].slice(0, 5);
+  showSug('chiefSug', all, 'fChief');
+}
+function showSug(id, opts, targetId) {
+  const box = document.getElementById(id);
+  if (!opts.length) { hideSug(id); return; }
+  box.innerHTML = opts.map(o => `<div class="suggest-item"
+    onclick="document.getElementById('${targetId}').value='${o.replace(/'/g, "\\'")}';hideSug('${id}')">${o}</div>`).join('');
+  box.style.display = 'block';
+}
+function hideSug(id) { const b = document.getElementById(id); if (b) b.style.display = 'none'; }
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#fPlace') && !e.target.closest('#placeSug')) hideSug('placeSug');
+  if (!e.target.closest('#fChief') && !e.target.closest('#chiefSug')) hideSug('chiefSug');
+});
+
+// Escape закрывает модалку
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('confirmOverlay').classList.contains('open')) closeModal('confirmOverlay');
+    else if (document.getElementById('modal').classList.contains('open')) closeModal('modal');
+  }
+});
+
+// Modal helpers + Telegram BackButton
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.classList.add('modal-open');
+  TG?.BackButton?.show();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (!document.querySelector('.overlay.open')) {
+    document.body.classList.remove('modal-open');
+    TG?.BackButton?.hide();
+  }
+}
+function overlayClick(e, id) { if (e.target === document.getElementById(id)) closeModal(id); }
+
+// Telegram BackButton: закрывает активную модалку
+if (TG?.BackButton) {
+  TG.BackButton.onClick(() => {
+    if (document.getElementById('confirmOverlay').classList.contains('open')) closeModal('confirmOverlay');
+    else if (document.getElementById('modal').classList.contains('open')) closeModal('modal');
+  });
+}
+
+// ════════════════════════════════════════════
+// EXCEL EXPORT (SheetJS lazy-load)
+// ════════════════════════════════════════════
+function exportToExcel() {
+  if (typeof XLSX === 'undefined') {
+    toast('Загружаю Excel-модуль…');
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = () => buildExcel();
+    sc.onerror = () => toast('Нет интернета — Excel недоступен', 'err');
+    document.head.appendChild(sc);
+  } else buildExcel();
+}
+
+function buildExcel() {
+  const wb = XLSX.utils.book_new();
+  const ovHdr = ['Месяц','Смен 1-15','ЗП 1-15 (₽)','Смен 16+','ЗП 16+ (₽)','Всего смен',
+    'Сумма (₽)','Бонус (₽)','Итого с бонусом (₽)','Выплачено (смен)','Долг (₽)'];
+  const ovRows = [ovHdr];
+  let totShifts = 0, totEarn = 0;
+  for (let m = 0; m < 12; m++) {
+    const st = mStats(2026, m);
+    const sh = mShifts(2026, m).filter(s => s.status === 'worked');
+    const s1 = sh.filter(s => new Date(s.date).getDate() <= 15);
+    const s2 = sh.filter(s => new Date(s.date).getDate() > 15);
+    const zp1 = s1.reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+    const zp2 = s2.reduce((a, s) => a + (s.amount || 0) + (s.bonus || 0), 0);
+    const c1 = s1.reduce((a, s) => a + (s.shifts || 0), 0);
+    const c2 = s2.reduce((a, s) => a + (s.shifts || 0), 0);
+    const paidCnt = sh.filter(s => s.pay === 'paid').reduce((a, s) => a + (s.shifts || 0), 0);
+    totShifts += st.count; totEarn += st.total;
+    ovRows.push([MN[m], c1, zp1, c2, zp2, st.count,
+      sh.reduce((a, s) => a + (s.amount || 0), 0),
+      sh.reduce((a, s) => a + (s.bonus || 0), 0),
+      st.total, paidCnt, st.unpaid]);
+  }
+  ovRows.push(['ИТОГО','','','','', totShifts,'','', totEarn,'','']);
+  const wsOv = XLSX.utils.aoa_to_sheet(ovRows);
+  wsOv['!cols'] = [{wch:14},{wch:10},{wch:14},{wch:10},{wch:14},{wch:12},{wch:14},{wch:12},{wch:18},{wch:16},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, wsOv, 'Обзор 2026');
+
+  for (let m = 0; m < 12; m++) {
+    const sh = mShifts(2026, m).sort((a, b) => a.date.localeCompare(b.date));
+    if (!sh.length && m > 5) continue;
+    const hdr = ['Статус','Дата','Место работы','Кол-во смен','Сумма','Бонус',
+                 'Главный','Комментарии','Выплачено','Не выплачено'];
+    const rows = [hdr];
+    const wk = sh.filter(s => s.status === 'worked');
+    const s1 = wk.filter(s => new Date(s.date).getDate() <= 15);
+    const s2 = wk.filter(s => new Date(s.date).getDate() > 15);
+    sh.forEach(s => {
+      const d = new Date(s.date);
+      rows.push([s.status === 'worked' ? 'Отработано' : 'Не начато',
+        d.toLocaleDateString('ru-RU'), s.place || '', s.shifts || 1,
+        s.amount || 0, s.bonus || 0, s.chief || '', s.comment || '',
+        s.pay === 'paid' ? '✓' : '', s.pay === 'unpaid' ? '✓' : '']);
+    });
+    const sum1 = s1.reduce((a, s) => a + (s.amount || 0), 0);
+    const bon1 = s1.reduce((a, s) => a + (s.bonus || 0), 0);
+    const cnt1 = s1.reduce((a, s) => a + (s.shifts || 0), 0);
+    const p1 = s1.filter(s => s.pay === 'paid').length;
+    const sum2 = s2.reduce((a, s) => a + (s.amount || 0), 0);
+    const bon2 = s2.reduce((a, s) => a + (s.bonus || 0), 0);
+    const cnt2 = s2.reduce((a, s) => a + (s.shifts || 0), 0);
+    const p2 = s2.filter(s => s.pay === 'paid').length;
+    rows.push(['','Общее до 15-го', sum1+bon1, cnt1, sum1, bon1,'','', p1, 0]);
+    rows.push(['','С 16 по к.м.', sum2+bon2, cnt2, sum2, bon2,'','', p2, 0]);
+    rows.push(['','Итого за месяц','', cnt1+cnt2, sum1+sum2, bon1+bon2,'','', p1+p2, 0]);
+    rows.push(['','Итог с бонусом','','', sum1+sum2+bon1+bon2,'','','','','']);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{wch:12},{wch:12},{wch:32},{wch:8},{wch:10},{wch:8},{wch:20},{wch:28},{wch:10},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, ws, MN[m]);
+  }
+  const date = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+  XLSX.writeFile(wb, `Смены_2026_${date}.xlsx`);
+  toast('Excel скачан ✓');
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+load(() => {
+  const now = new Date();
+  S.m = now.getMonth();
+  S.y = 2026;
+  render();
+  // Скрываем лоадер
+  document.getElementById('loader').classList.add('hidden');
+  // Сообщаем Telegram что приложение готово
+  TG?.ready();
+});
+</script>
+</body>
+</html>
